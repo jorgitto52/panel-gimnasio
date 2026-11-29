@@ -432,7 +432,12 @@ async function entrar() {
 $("#loginForm").addEventListener("submit", async e => {
   e.preventDefault(); $("#loginErr").textContent = "";
   try { await STATE.api.login($("#email").value, $("#pass").value); await entrar(); }
-  catch (err) { $("#loginErr").textContent = "Correo o contraseña incorrectos."; }
+  catch (err) {
+    const m = String(err && err.message || err);
+    $("#loginErr").textContent = /invalid login credentials/i.test(m) ? "Correo o contraseña incorrectos."
+      : /email not confirmed/i.test(m) ? "Tu usuario aún no está confirmado. Avisa a quien te dio acceso."
+      : "No se ha podido entrar: " + m;
+  }
 });
 (async () => {
   try { STATE.api = DEMO ? demoApi() : await supaApi(); await entrar(); }
