@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel del gimnasio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Panel de trabajo: primero lo urgente, después lo de la semana, el resto solo como recuento */
+  --bg:#f4f6f5; --panel:#ffffff; --ink:#15211d; --muted:#5b6b65; --line:#dde4e1;
+  --accent:#0f6b5c; --accent-soft:#e2f1ed;
+  --urg:#c2361f; --urg-soft:#fbe9e5; --sem:#b86a00; --sem-soft:#fbf0dd; --ok:#2f7d4a; --ok-soft:#e5f3e9;
+  --display:"Sora", "Segoe UI", system-ui, sans-serif; --body:"Figtree", "Segoe UI", system-ui, sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1513; --panel:#16201d; --ink:#e6eeeb; --muted:#9db0a9; --line:#26342f;
+  --accent:#4cc3a8; --accent-soft:#163a32;
+  --urg:#ff7a63; --urg-soft:#3a1d18; --sem:#f0b04a; --sem-soft:#36290f; --ok:#6fd08f; --ok-soft:#163222; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1513; --panel:#16201d; --ink:#e6eeeb; --muted:#9db0a9; --line:#26342f;
+  --accent:#4cc3a8; --accent-soft:#163a32;
+  --urg:#ff7a63; --urg-soft:#3a1d18; --sem:#f0b04a; --sem-soft:#36290f; --ok:#6fd08f; --ok-soft:#163222; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+/* barra superior */
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--accent);display:inline-block;position:relative}
+.brand i::after{content:"";position:absolute;inset:7px 6px;border:2px solid var(--panel);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-2px)}
+.top .sp{flex:1}
+.top select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px}
+.who{color:var(--muted);font-size:14px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{padding:5px 10px;font-size:13px}
+.demo{background:var(--sem-soft);color:var(--ink);font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
+
+/* resumen */
+.hero{padding:28px 0 8px;display:grid;gap:18px}
+.hero h1{font-size:26px}
+.hero p{margin:0;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-left:4px solid var(--line)}
+.tile.u{border-left-color:var(--urg)}.tile.s{border-left-color:var(--sem)}.tile.o{border-left-color:var(--ok)}.tile.m{border-left-color:var(--accent)}
+.tile b{display:block;font-family:var(--display);font-size:28px;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile span{color:var(--muted);font-size:13.5px}
+
+/* pestañas */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:22px;overflow-x:auto}
+.tabs a{padding:10px 14px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a.on{color:var(--ink);border-bottom-color:var(--accent)}
+.tabs a em{font-style:normal;background:var(--urg);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:6px}
+main{padding:20px 0 60px}
+section.view{display:grid;gap:26px}
+
+/* listas */
+.group h2{font-size:17px;display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.group .sub{color:var(--muted);font-size:14px;margin:0 0 12px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot.u{background:var(--urg)}.dot.s{background:var(--sem)}.dot.o{background:var(--ok)}
+.cards{display:grid;gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center;border-left:4px solid var(--line)}
+.card.u{border-left-color:var(--urg)}.card.s{border-left-color:var(--sem)}.card.done{opacity:.55}
+.card .t{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card .t strong{font-size:15.5px}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.pill.u{background:var(--urg-soft);color:var(--urg)}.pill.s{background:var(--sem-soft);color:var(--sem)}.pill.o{background:var(--ok-soft);color:var(--ok)}.pill.m{background:var(--accent-soft);color:var(--accent)}
+.meta{color:var(--muted);font-size:13.5px;display:flex;gap:14px;flex-wrap:wrap}
+.why{font-size:14px}
+.msg{font-size:14px;background:var(--bg);border-radius:8px;padding:6px 10px;margin:2px 0}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;grid-row:1 / span 3;grid-column:2}
+.okline{background:var(--ok-soft);border-radius:12px;padding:14px 16px;display:flex;gap:10px;align-items:center}
+.empty{color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:16px}
+
+/* tabla socios */
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tools input,.tools select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px}
+.tools input{flex:1;min-width:200px}
+.tbl{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td.n{font-variant-numeric:tabular-nums;text-align:right}
+tr:last-child td{border-bottom:0}
+
+/* conectar */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:10px;align-content:start}
+.box h3{font-size:16px}
+.box p{margin:0;color:var(--muted);font-size:14px}
+
+/* login */
+.login{max-width:380px;margin:12vh auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px;display:grid;gap:14px}
+.login label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.login input{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--bg)}
+.err{color:var(--urg);font-size:14px;min-height:1em}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+
+@media (max-width:760px){
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two{grid-template-columns:1fr}
+  .card{grid-template-columns:1fr}
+  .acts{grid-row:auto;grid-column:auto;justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<script>
+/* ===== Configuración: rellena estas dos líneas con tu proyecto de Supabase =====
+   La clave PUBLICABLE (sb_publishable_...) puede ir aquí: la seguridad por filas
+   hace que cada gestor solo vea sus gimnasios. NUNCA pongas aquí la clave secreta.
+   Si las dejas vacías, el panel abre en modo demostración con datos de ejemplo. */
+const CONFIG = { SUPABASE_URL: "https://fbjcvyndlkzslwqsxph.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_XtWlApRDhykM9qQLQDaXVg_SIwHLK6s" };
+</script>
+
+<div id="login" class="login" hidden>
+  <div class="brand"><i></i>Panel del gimnasio</div>
+  <p style="margin:0;color:var(--muted);font-size:14px">Entra con el correo y la contraseña que te hemos dado.</p>
+  <form id="loginForm" style="display:grid;gap:12px">
+    <label for="email">Correo<input id="email" type="email" autocomplete="username" required></label>
+    <label for="pass">Contraseña<input id="pass" type="password" autocomplete="current-password" required></label>
+    <div class="err" id="loginErr"></div>
+    <button class="btn pri" type="submit">Entrar</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="demo" id="demoBar" hidden><div class="wrap">Modo demostración: datos de ejemplo de una cadena con 3 sedes. Puedes pulsar todo; nada se guarda.</div></div>
+  <header class="top"><div class="wrap">
+    <div class="brand"><i></i>Panel del gimnasio</div>
+    <div class="sp"></div>
+    <select id="centroSel" aria-label="Gimnasio"></select>
+    <span class="who" id="who"></span>
+    <button class="btn sm" id="logout" type="button">Salir</button>
+  </div></header>
+
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1 id="hello">Esto es lo que hay que hacer hoy</h1>
+        <p id="asof"></p>
+      </div>
+      <div class="tiles">
+        <div class="tile u"><b id="kUrg">0</b><span>urgentes hoy</span></div>
+        <div class="tile m"><b id="kMsg">0</b><span id="kMsgT">mensajes sin contestar</span></div>
+        <div class="tile s"><b id="kSem">0</b><span>para esta semana</span></div>
+        <div class="tile o"><b id="kOk">0</b><span>socios sin urgencia</span></div>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Secciones">
+      <a href="#hoy" data-tab="hoy">Hoy<em id="tUrg" hidden></em></a>
+      <a href="#mensajes" data-tab="mensajes">Mensajes<em id="tMsg" hidden></em></a>
+      <a href="#socios" data-tab="socios">Socios</a>
+      <a href="#conectar" data-tab="conectar">Conexiones</a>
+    </nav>
+
+    <main>
+      <section class="view" id="v-hoy">
+        <div class="group">
+          <h2><span class="dot u"></span>Urgente: hoy</h2>
+          <p class="sub">Mensajes que llevan más de 15 minutos sin respuesta y socios con riesgo alto de darse de baja.</p>
+          <div class="cards" id="listUrg"></div>
+        </div>
+        <div class="group">
+          <h2><span class="dot s"></span>Esta semana</h2>
+          <p class="sub">Socios que están empezando a venir menos. Una llamada a tiempo suele bastar.</p>
+          <div class="cards" id="listSem"></div>
+        </div>
+        <div class="group">
+          <h2><span class="dot o"></span>Sin urgencia</h2>
+          <div class="okline" id="okLine"></div>
+        </div>
+      </section>
+
+      <section class="view" id="v-mensajes" hidden>
+        <div class="group">
+          <h2>Mensajes sin contestar</h2>
+          <p class="sub">Los más antiguos primero. Quien contesta en minutos consigue muchas más clases de prueba.</p>
+          <div class="cards" id="listMsg"></div>
+        </div>
+      </section>
+
+      <section class="view" id="v-socios" hidden>
+        <div>
+          <div class="tools">
+            <input id="q" type="search" placeholder="Buscar por nombre o teléfono" aria-label="Buscar socio">
+            <select id="fNivel" aria-label="Filtrar por riesgo">
+              <option value="">Todos los socios activos</option>
+              <option value="alto">Riesgo alto</option>
+              <option value="medio">Riesgo medio</option>
+              <option value="bajo">Sin urgencia</option>
+            </select>
+          </div>
+          <div class="tbl"><table>
+            <thead><tr><th>Socio</th><th>Teléfono</th><th>Sede</th><th>Plan</th><th style="text-align:right">Cuota</th><th style="text-align:right">Días sin venir</th><th>Estado</th></tr></thead>
+            <tbody id="tSocios"></tbody>
+          </table></div>
+          <p class="sub" id="sociosInfo" style="margin-top:8px"></p>
+        </div>
+      </section>
+
+      <section class="view" id="v-conectar" hidden>
+        <div class="group">
+          <h2>De dónde salen tus datos</h2>
+          <p class="sub">Todo llega solo. No tienes que meter ni exportar nada: si algo deja de llegar, te avisamos nosotros.</p>
+          <div class="cards" id="conns"></div>
+        </div>
+        <div class="box">
+          <h3>Último análisis</h3>
+          <p id="lastRun">—</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script id="demoData" type="application/json">{"centro":"Gimnasio de ejemplo","fecha":"2026-11-08","riesgo":[],"socios":[],"leads":[],"activos":0}</script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = n => Number(n).toLocaleString("es-ES", { maximumFractionDigits: 0, useGrouping: "always" });
+const euro = n => Number(n).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }) + "\u00a0€";
+const espera = m => m < 60 ? `${Math.round(m)} min` : m < 1440 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.floor(m / 1440)} días`;
+const URG_MIN = 15;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, 2600); }
+
+/* ===== Capa de datos: demostración (en memoria) o Supabase real ===== */
+const DEMO = !CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_PUBLISHABLE_KEY;
+
+function demoApi() {
+  const D = JSON.parse($("#demoData").textContent);
+  const hechos = new Set();
+  const t0 = Date.now();
+  return {
+    async session() { return { email: "gestor@demo.es" }; },
+    async logout() { toast("En la demostración no hay sesión que cerrar."); },
+    async centros() { return [{ id: "demo", nombre: D.centro }]; },
+    async load() {
+      const min = (Date.now() - t0) / 60000;
+      return { fecha: D.fecha, activos: D.activos, riesgo: D.riesgo, hechos,
+        leads: D.leads.filter(l => !l.estado).map(l => ({ ...l, minutos: l.minutos + min })),
+        ultima: { estado: "ok", fecha: D.fecha + "T03:12:00", detalle: "Modelo calculado con los accesos de los últimos 10 meses" },
+        conexiones: [
+          { fuente: "web", estado: "ok", detalle: "Formulario de contacto de la web", ultimo: new Date(Date.now() - 4 * 60000).toISOString() },
+          { fuente: "whatsapp", estado: "ok", detalle: "WhatsApp Business de las 3 sedes", ultimo: new Date(Date.now() - 22 * 60000).toISOString() },
+          { fuente: "programa", estado: "ok", detalle: "Programa de gestión: socios, cuotas y accesos", ultimo: D.fecha + "T03:05:00" }] };
+    },
+    async socios(_, q, nivel) {
+      const s = q.trim().toLowerCase();
+      return D.socios.filter(x => (!nivel || x.nivel === nivel) && (!s || (x.nombre || "").toLowerCase().includes(s) || (x.telefono || "").replace(/\s/g, "").includes(s.replace(/\s/g, ""))))
+        .sort((a, b) => ({ alto: 0, medio: 1, bajo: 2 }[a.nivel] - { alto: 0, medio: 1, bajo: 2 }[b.nivel]) || b.dias - a.dias);
+    },
+    async contacto(_, id) { hechos.add(id); },
+    async lead(_, id, estado) { const l = D.leads.find(x => x.id === id); if (l) l.estado = estado; },
+    demo: true
+  };
+}
+
+async function supaApi() {
+  await new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+  const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_PUBLISHABLE_KEY);
+  const chk = r => { if (r.error) throw new Error(r.error.message); return r.data; };
+  return {
+    async session() { const { data } = await sb.auth.getSession(); return data.session ? { email: data.session.user.email } : null; },
+    async login(email, password) { chk(await sb.auth.signInWithPassword({ email, password })); },
+    async logout() { await sb.auth.signOut(); location.reload(); },
+    async centros() { return chk(await sb.from("centros").select("id,nombre").order("nombre")); },
+    async load(c) {
+      const semana = new Date(Date.now() - 7 * 864e5).toISOString();
+      const [riesgo, leads, hechos, ult, act, con] = await Promise.all([
+        sb.from("riesgo_hoy").select("*").eq("centro_id", c).order("probabilidad", { ascending: false, nullsFirst: false }),
+        sb.from("leads_pendientes").select("*").eq("centro_id", c),
+        sb.from("contactos").select("socio_id").eq("centro_id", c).gte("fecha", semana),
+        sb.from("ejecuciones").select("*").eq("centro_id", c).order("fecha", { ascending: false }).limit(1),
+        sb.from("socios").select("socio_id", { count: "exact", head: true }).eq("centro_id", c).is("fecha_baja", null),
+        sb.from("conexiones").select("*").eq("centro_id", c)
+      ]);
+      const r = chk(riesgo);
+      return { riesgo: r, fecha: r[0]?.fecha, activos: act.count ?? 0,
+        leads: chk(leads).map(l => ({ ...l, minutos: Number(l.minutos_esperando) })),
+        hechos: new Set(chk(hechos).map(x => x.socio_id)), ultima: chk(ult)[0], conexiones: chk(con) };
+    },
+    async socios(c, q, nivel) {
+      let req = sb.from("socios").select("socio_id,nombre,telefono,sede,plan,cuota").eq("centro_id", c).is("fecha_baja", null).order("nombre").limit(300);
+      if (q.trim()) req = req.or(`nombre.ilike.%${q.trim()}%,telefono.ilike.%${q.trim()}%`);
+      const rows = chk(await req);
+      const nv = new Map(STATE.data.riesgo.map(r => [r.socio_id, r.nivel]));
+      return rows.map(s => ({ ...s, nivel: nv.get(s.socio_id) || "bajo", dias: null })).filter(s => !nivel || s.nivel === nivel);
+    },
+    async contacto(c, socio_id, resultado) { chk(await sb.from("contactos").insert({ centro_id: c, socio_id, resultado })); },
+    async lead(c, id, estado) { chk(await sb.from("leads").update({ estado }).eq("id", id).eq("centro_id", c)); },
+  };
+}
+
+/* ===== Estado y pintado ===== */
+const STATE = { api: null, centro: null, data: null };
+const NIV = { alto: ["u", "Riesgo alto"], medio: ["s", "Riesgo medio"], bajo: ["o", "Sin urgencia"] };
+
+function tarjetaSocio(r, cls) {
+  const hecho = STATE.data.hechos.has(r.socio_id);
+  return `<div class="card ${cls}${hecho ? " done" : ""}" data-socio="${esc(r.socio_id)}">
+    <div class="t"><strong>${esc(r.nombre || "Socio " + r.socio_id)}</strong>
+      <span class="pill ${NIV[r.nivel][0]}">${hecho ? "Llamado esta semana" : NIV[r.nivel][1]}</span></div>
+    <div class="why">${esc(r.motivo || "")}</div>
+    <div class="meta"><span>📞 ${esc(r.telefono || "sin teléfono")}</span>${r.sede ? `<span>${esc(r.sede)}</span>` : ""}${r.entrenador ? `<span>Lo llama: ${esc(r.entrenador)}</span>` : ""}</div>
+    <div class="acts">${hecho ? "" : `
+      <button class="btn sm" data-res="vuelve">Vuelve</button>
+      <button class="btn sm" data-res="no contesta">No contesta</button>
+      <button class="btn sm" data-res="se va">Se va</button>`}</div>
+  </div>`;
+}
+function tarjetaLead(l, cls) {
+  return `<div class="card ${cls}" data-lead="${l.id}">
+    <div class="t"><strong>${esc(l.nombre || "Nuevo contacto")}</strong>
+      <span class="pill ${l.minutos > URG_MIN ? "u" : "m"}">Esperando ${espera(l.minutos)}</span><span class="pill m">${esc(l.canal || "Mensaje")}</span></div>
+    ${l.mensaje ? `<div class="msg">“${esc(l.mensaje)}”</div>` : ""}
+    <div class="meta"><span>📞 ${esc(l.telefono || "sin teléfono")}</span>${l.sede ? `<span>${esc(l.sede)}</span>` : ""}</div>
+    <div class="acts">
+      <button class="btn sm pri" data-est="respondido">Respondido</button>
+      <button class="btn sm" data-est="prueba">Clase de prueba</button>
+      <button class="btn sm" data-est="perdido">Descartar</button></div>
+  </div>`;
+}
+
+function pintar() {
+  const D = STATE.data;
+  const alto = D.riesgo.filter(r => r.nivel === "alto"), medio = D.riesgo.filter(r => r.nivel === "medio");
+  const leadsUrg = D.leads.filter(l => l.minutos > URG_MIN).sort((a, b) => b.minutos - a.minutos);
+  const pend = r => !D.hechos.has(r.socio_id);
+  const nUrg = leadsUrg.length + alto.filter(pend).length;
+  const sinUrg = Math.max(0, D.activos - alto.length - medio.length);
+  const cuotaAlto = alto.filter(pend).reduce((a, r) => a + (Number(r.cuota) || 0), 0);
+
+  $("#kUrg").textContent = fmt(nUrg);
+  $("#kMsg").textContent = fmt(D.leads.length);
+  const viejo = D.leads.reduce((m, l) => Math.max(m, l.minutos), 0);
+  $("#kMsgT").textContent = D.leads.length ? `mensajes sin contestar · el más antiguo, ${espera(viejo)}` : "mensajes sin contestar";
+  $("#kSem").textContent = fmt(medio.filter(pend).length);
+  $("#kOk").textContent = fmt(sinUrg);
+  $("#asof").textContent = D.fecha ? `Datos analizados el ${new Date(D.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}${cuotaAlto ? ` · ${euro(cuotaAlto)} al mes en cuotas de socios con riesgo alto` : ""}.` : "Todavía no hay análisis: estamos conectando tus datos.";
+  const t = (el, n) => { el.hidden = !n; el.textContent = n; };
+  t($("#tUrg"), nUrg); t($("#tMsg"), D.leads.length);
+
+  const urg = [...leadsUrg.map(l => tarjetaLead(l, "u")), ...alto.map(r => tarjetaSocio(r, "u"))];
+  $("#listUrg").innerHTML = urg.join("") || `<div class="empty">Nada urgente ahora mismo.</div>`;
+  $("#listSem").innerHTML = medio.map(r => tarjetaSocio(r, "s")).join("") || `<div class="empty">Nadie en esta lista esta semana.</div>`;
+  $("#okLine").innerHTML = `<span class="dot o"></span><span><strong>${fmt(sinUrg)} socios</strong> vienen con normalidad. No hace falta hacer nada con ellos.</span>`;
+  $("#listMsg").innerHTML = [...D.leads].sort((a, b) => b.minutos - a.minutos).map(l => tarjetaLead(l, l.minutos > URG_MIN ? "u" : "")).join("") || `<div class="empty">No hay mensajes pendientes.</div>`;
+
+  const u = D.ultima;
+  $("#lastRun").innerHTML = u ? `${new Date(u.fecha).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" })} · ${u.estado === "error" ? `<span class="pill u">No se pudo analizar</span> ${esc(u.detalle)}` : u.estado === "reglas" ? `<span class="pill s">Reglas simples</span> El modelo se activará cuando haya más historial.` : `<span class="pill o">Correcto</span> ${esc(u.detalle || "")}`}` : "Todavía no se ha analizado ningún dato de este gimnasio.";
+  const FU = { web: ["Página web", "Cada formulario de contacto entra como lead al momento."], whatsapp: ["WhatsApp Business", "Cada conversación nueva entra como lead al momento."], programa: ["Programa de gestión", "Socios, cuotas y accesos se actualizan cada noche."] };
+  const cs = new Map((D.conexiones || []).map(x => [x.fuente, x]));
+  $("#conns").innerHTML = Object.entries(FU).map(([k, [n, d]]) => { const x = cs.get(k);
+    const st = !x ? ["s", "Pendiente de conectar"] : x.estado === "ok" ? ["o", "Conectado"] : ["u", "Sin datos recientes"];
+    return `<div class="card"><div class="t"><strong>${n}</strong><span class="pill ${st[0]}">${st[1]}</span></div>
+      <div class="why">${esc(x?.detalle || d)}</div>
+      <div class="meta"><span>${x?.ultimo ? "Último dato: " + new Date(x.ultimo).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : d}</span></div><div class="acts"></div></div>`; }).join("");
+  buscarSocios();
+}
+
+async function buscarSocios() {
+  const rows = await STATE.api.socios(STATE.centro, $("#q").value, $("#fNivel").value);
+  const vis = rows.slice(0, 300);
+  $("#tSocios").innerHTML = vis.map(s => `<tr><td>${esc(s.nombre)}</td><td>${esc(s.telefono)}</td><td>${esc(s.sede || "")}</td><td>${esc(s.plan || "")}</td><td class="n">${s.cuota != null ? euro(s.cuota) : ""}</td><td class="n">${s.dias ?? "—"}</td><td><span class="pill ${NIV[s.nivel][0]}">${NIV[s.nivel][1]}</span></td></tr>`).join("") || `<tr><td colspan="7">No hay socios que coincidan.</td></tr>`;
+  $("#sociosInfo").textContent = rows.length > vis.length ? `Mostrando ${vis.length} de ${fmt(rows.length)}. Busca para afinar.` : `${fmt(rows.length)} socios.`;
+}
+
+async function cargar() {
+  try { STATE.data = await STATE.api.load(STATE.centro); pintar(); }
+  catch (e) { toast("No se han podido cargar los datos: " + e.message); }
+}
+
+function ruta() {
+  const tab = (location.hash || "#hoy").slice(1);
+  const ok = ["hoy", "mensajes", "socios", "conectar"].includes(tab) ? tab : "hoy";
+  document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === ok));
+  document.querySelectorAll("section.view").forEach(s => s.hidden = s.id !== "v-" + ok);
+}
+
+/* ===== Acciones ===== */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-res],button[data-est]"); if (!b) return;
+  const card = b.closest(".card"); b.disabled = true;
+  try {
+    if (b.dataset.res) {
+      await STATE.api.contacto(STATE.centro, card.dataset.socio, b.dataset.res);
+      STATE.data.hechos.add(card.dataset.socio); toast("Anotado. Sale de la lista de pendientes.");
+    } else {
+      const id = Number(card.dataset.lead);
+      await STATE.api.lead(STATE.centro, id, b.dataset.est);
+      STATE.data.leads = STATE.data.leads.filter(l => l.id !== id); toast("Mensaje marcado como " + (b.dataset.est === "prueba" ? "clase de prueba reservada" : b.dataset.est) + ".");
+    }
+    pintar();
+  } catch (err) { b.disabled = false; toast("No se ha guardado: " + err.message); }
+});
+let qT; $("#q").addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(buscarSocios, 250); });
+$("#fNivel").addEventListener("change", buscarSocios);
+$("#centroSel").addEventListener("change", e => { STATE.centro = e.target.value; cargar(); });
+$("#logout").addEventListener("click", () => STATE.api.logout());
+window.addEventListener("hashchange", ruta);
+
+/* ===== Arranque ===== */
+async function entrar() {
+  const ses = await STATE.api.session();
+  if (!ses) { $("#login").hidden = false; return; }
+  $("#login").hidden = true; $("#app").hidden = false; $("#demoBar").hidden = !STATE.api.demo;
+  $("#who").textContent = ses.email;
+  const cs = await STATE.api.centros();
+  if (!cs.length) { $("#asof").textContent = "Tu usuario todavía no tiene ningún gimnasio asignado. Pídenos que lo activemos."; return; }
+  $("#centroSel").innerHTML = cs.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("");
+  $("#centroSel").hidden = cs.length < 2;
+  STATE.centro = cs[0].id; ruta(); await cargar();
+}
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("#loginErr").textContent = "";
+  try { await STATE.api.login($("#email").value, $("#pass").value); await entrar(); }
+  catch (err) { $("#loginErr").textContent = "Correo o contraseña incorrectos."; }
+});
+(async () => {
+  try { STATE.api = DEMO ? demoApi() : await supaApi(); await entrar(); }
+  catch (e) { document.body.insertAdjacentHTML("afterbegin", `<p class="wrap err">No se ha podido abrir el panel: ${esc(e.message)}</p>`); }
+})();
+</script>
+</body>
+</html>

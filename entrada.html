@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrada al gimnasio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Sora:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Una sola pantalla para el móvil del socio: escanear y listo */
+  --bg:#f4f6f5; --panel:#fff; --ink:#15211d; --muted:#5b6b65; --line:#dde4e1; --accent:#0f6b5c; --ok:#2f7d4a; --err:#c2361f;
+  --display:"Sora", system-ui, sans-serif; --body:"Figtree", system-ui, sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0f1513;--panel:#16201d;--ink:#e6eeeb;--muted:#9db0a9;--line:#26342f;--accent:#4cc3a8;--ok:#6fd08f;--err:#ff7a63;color-scheme:dark}}
+*{box-sizing:border-box} [hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 var(--body);display:grid;place-items:center;padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 24px;max-width:380px;width:100%;display:grid;gap:16px;text-align:center}
+h1{font-family:var(--display);font-size:24px;margin:0;text-wrap:balance}
+p{margin:0;color:var(--muted)}
+.tick{width:84px;height:84px;border-radius:50%;background:var(--ok);margin:0 auto;display:grid;place-items:center}
+.tick::after{content:"";width:34px;height:18px;border:6px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(3px,-4px)}
+form{display:grid;gap:12px;text-align:left}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px;background:var(--accent);color:#fff;cursor:pointer}
+button.link{background:none;color:var(--muted);font-weight:600;padding:4px;font-size:14px;text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.err{color:var(--err)}
+</style>
+</head>
+<body>
+<script>
+/* Misma configuración que el panel: URL del proyecto y clave PUBLICABLE (nunca la secreta). */
+const CONFIG = { SUPABASE_URL: "https://fbjcvyndlkzslwqsxph.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_XtWlApRDhykM9qQLQDaXVg_SIwHLK6s" };
+</script>
+<main class="card" aria-live="polite">
+  <section id="ok" hidden>
+    <div class="tick" aria-hidden="true"></div>
+    <h1 id="okT">¡Entrada registrada!</h1>
+    <p id="okS">Buen entreno 💪</p>
+    <button class="link" id="noSoy" type="button">No soy yo</button>
+  </section>
+  <section id="alta" hidden>
+    <h1 id="altaT">Bienvenido</h1>
+    <p>Solo la primera vez: así sabemos que has venido. Las próximas veces, escanear el código y listo.</p>
+    <form id="f">
+      <label for="nom">Nombre y apellidos<input id="nom" autocomplete="name" required placeholder="Como aparece en tu recibo"></label>
+      <label for="tel">Teléfono<input id="tel" type="tel" autocomplete="tel" inputmode="tel" required placeholder="El mismo que diste al apuntarte"></label>
+      <button type="submit">Registrar mi entrada</button>
+    </form>
+  </section>
+  <section id="mal" hidden>
+    <h1>No se ha podido registrar</h1>
+    <p class="err" id="malT"></p>
+    <button type="button" onclick="location.reload()">Reintentar</button>
+  </section>
+  <p id="cargando">Registrando tu entrada…</p>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const clave = new URLSearchParams(location.search).get("c") || "";
+const KEY = "entrada_qr_" + clave;
+const leer = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } };
+const guardar = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} };
+const ver = id => { ["ok", "alta", "mal", "cargando"].forEach(x => $("#" + x).hidden = x !== id); };
+
+async function registrar(d) {
+  ver("cargando");
+  if (!CONFIG.SUPABASE_URL) { // demostración
+    await new Promise(r => setTimeout(r, 400)); return "Gimnasio de ejemplo";
+  }
+  const r = await fetch(CONFIG.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/rpc/registrar_entrada", {
+    method: "POST", headers: { "Content-Type": "application/json", apikey: CONFIG.SUPABASE_PUBLISHABLE_KEY },
+    body: JSON.stringify({ p_clave: clave, p_nombre: d.nombre, p_telefono: d.telefono || null })
+  });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Código QR no válido");
+  return r.json();
+}
+async function entrar(d) {
+  try {
+    const gym = await registrar(d);
+    $("#okT").textContent = `¡Hola, ${d.nombre.split(" ")[0]}!`;
+    $("#okS").textContent = `Entrada registrada en ${gym}. Buen entreno 💪`;
+    ver("ok");
+  } catch (e) { $("#malT").textContent = e.message; ver("mal"); }
+}
+$("#f").addEventListener("submit", e => {
+  e.preventDefault();
+  const d = { nombre: $("#nom").value.trim(), telefono: $("#tel").value.trim() };
+  if (!d.nombre || !d.telefono) return;
+  guardar(d); entrar(d);
+});
+$("#noSoy").addEventListener("click", () => { try { localStorage.removeItem(KEY); } catch {} ver("alta"); });
+if (!clave && CONFIG.SUPABASE_URL) { $("#malT").textContent = "Este enlace no tiene el código del gimnasio. Escanea el QR de recepción."; ver("mal"); }
+else { const d = leer(); d ? entrar(d) : ver("alta"); }
+</script>
+</body>
+</html>
